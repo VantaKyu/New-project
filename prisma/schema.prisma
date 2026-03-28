@@ -1,0 +1,284 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ClinicStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  DOCTOR
+  STAFF
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum PatientSex {
+  MALE
+  FEMALE
+  OTHER
+  UNKNOWN
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum SubscriptionPlan {
+  STARTER
+  BASIC
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model Clinic {
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String         @db.VarChar(160)
+  slug          String         @unique @db.VarChar(80)
+  address       String?        @db.Text
+  phone         String?        @db.VarChar(32)
+  email         String?        @db.VarChar(160)
+  status        ClinicStatus   @default(ACTIVE)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(6)
+  users         User[]
+  patients      Patient[]
+  appointments  Appointment[]
+  consultations Consultation[]
+  subscription  Subscription?
+  payments      Payment[]
+  auditLogs     AuditLog[]
+  patientFiles  PatientFile[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model User {
+  id                 String          @id @default(uuid()) @db.Uuid
+  clinicId           String          @db.Uuid
+  firstName          String          @db.VarChar(80)
+  lastName           String          @db.VarChar(80)
+  email              String          @unique @db.VarChar(160)
+  passwordHash       String          @db.VarChar(255)
+  refreshTokenHash   String?         @db.VarChar(255)
+  role               UserRole
+  status             UserStatus      @default(ACTIVE)
+  lastLoginAt        DateTime?       @db.Timestamptz(6)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(6)
+  clinic             Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  doctorAppointments Appointment[]   @relation("DoctorAppointments")
+  createdAppointments Appointment[]  @relation("CreatedAppointments")
+  consultations      Consultation[]  @relation("DoctorConsultations")
+  uploadedFiles      PatientFile[]   @relation("UploadedPatientFiles")
+  auditLogs          AuditLog[]      @relation("UserAuditLogs")
+
+  @@index([clinicId, role])
+  @@index([clinicId, status])
+  @@index([clinicId, email])
+  @@unique([id, clinicId])
+}
+
+model Patient {
+  id                    String         @id @default(uuid()) @db.Uuid
+  clinicId              String         @db.Uuid
+  firstName             String         @db.VarChar(80)
+  lastName              String         @db.VarChar(80)
+  middleName            String?        @db.VarChar(80)
+  dateOfBirth           DateTime?      @db.Date
+  sex                   PatientSex     @default(UNKNOWN)
+  phone                 String?        @db.VarChar(32)
+  email                 String?        @db.VarChar(160)
+  address               String?        @db.Text
+  emergencyContactName  String?        @db.VarChar(160)
+  emergencyContactPhone String?        @db.VarChar(32)
+  notes                 String?        @db.Text
+  createdAt             DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(6)
+  clinic                Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointments          Appointment[]
+  consultations         Consultation[]
+  files                 PatientFile[]
+
+  @@index([clinicId, lastName, firstName])
+  @@index([clinicId, phone])
+  @@index([clinicId, createdAt])
+  @@unique([id, clinicId])
+}
+
+model Appointment {
+  id              String            @id @default(uuid()) @db.Uuid
+  clinicId        String            @db.Uuid
+  patientId       String            @db.Uuid
+  doctorId        String            @db.Uuid
+  scheduledAt     DateTime          @db.Timestamptz(6)
+  durationMinutes Int
+  status          AppointmentStatus @default(SCHEDULED)
+  reasonForVisit  String?           @db.Text
+  notes           String?           @db.Text
+  createdBy       String            @db.Uuid
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
+  clinic          Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor          User              @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Restrict)
+  creator         User              @relation("CreatedAppointments", fields: [createdBy], references: [id], onDelete: Restrict)
+  consultation    Consultation?
+
+  @@index([clinicId, scheduledAt])
+  @@index([clinicId, doctorId, scheduledAt])
+  @@index([clinicId, patientId])
+  @@index([clinicId, status])
+  @@unique([id, clinicId])
+}
+
+model Consultation {
+  id              String      @id @default(uuid()) @db.Uuid
+  clinicId        String      @db.Uuid
+  appointmentId   String?     @unique @db.Uuid
+  patientId       String      @db.Uuid
+  doctorId        String      @db.Uuid
+  chiefComplaint  String?     @db.Text
+  subjectiveNotes String?     @db.Text
+  objectiveNotes  String?     @db.Text
+  assessment      String?     @db.Text
+  plan            String?     @db.Text
+  followUpDate    DateTime?   @db.Timestamptz(6)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(6)
+  clinic          Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment     Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor          User        @relation("DoctorConsultations", fields: [doctorId], references: [id], onDelete: Restrict)
+  prescriptions   Prescription[]
+
+  @@index([clinicId, patientId])
+  @@index([clinicId, doctorId, createdAt])
+  @@unique([id, clinicId])
+}
+
+model Prescription {
+  id             String       @id @default(uuid()) @db.Uuid
+  consultationId String       @db.Uuid
+  medicineName   String       @db.VarChar(160)
+  dosage         String       @db.VarChar(120)
+  frequency      String       @db.VarChar(120)
+  duration       String       @db.VarChar(120)
+  instructions   String?      @db.Text
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@index([consultationId])
+}
+
+model Subscription {
+  id           String             @id @default(uuid()) @db.Uuid
+  clinicId     String             @db.Uuid
+  planName     SubscriptionPlan   @default(STARTER)
+  status       SubscriptionStatus @default(ACTIVE)
+  billingCycle BillingCycle       @default(MONTHLY)
+  price        Decimal            @default(0) @db.Decimal(10, 2)
+  startsAt     DateTime           @default(now()) @db.Timestamptz(6)
+  endsAt       DateTime?          @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(6)
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+
+  @@unique([clinicId])
+  @@unique([id, clinicId])
+  @@index([status])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  clinicId          String        @db.Uuid
+  subscriptionId    String        @db.Uuid
+  amount            Decimal       @db.Decimal(10, 2)
+  currency          String        @default("USD") @db.VarChar(3)
+  status            PaymentStatus @default(PENDING)
+  paymentProvider   String?       @db.VarChar(120)
+  providerReference String?       @db.VarChar(160)
+  paidAt            DateTime?     @db.Timestamptz(6)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(6)
+  clinic            Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  subscription      Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, createdAt])
+  @@index([subscriptionId])
+  @@index([status])
+  @@unique([id, clinicId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  clinicId   String   @db.Uuid
+  userId     String?  @db.Uuid
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(80)
+  entityId   String?  @db.Uuid
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user       User?    @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, createdAt])
+  @@index([clinicId, action])
+  @@index([entityType, entityId])
+  @@unique([id, clinicId])
+}
+
+model PatientFile {
+  id         String   @id @default(uuid()) @db.Uuid
+  clinicId   String   @db.Uuid
+  patientId  String   @db.Uuid
+  uploadedBy String   @db.Uuid
+  fileName   String   @db.VarChar(255)
+  fileUrl    String   @db.Text
+  fileType   String   @db.VarChar(120)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  uploader   User     @relation("UploadedPatientFiles", fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, patientId, createdAt])
+  @@unique([id, clinicId])
+}
