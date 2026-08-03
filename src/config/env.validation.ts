@@ -5,6 +5,7 @@ const envSchema = Joi.object({
   PORT: Joi.number().port().default(3000),
   API_PREFIX: Joi.string().default('api/v1'),
   APP_CORS_ORIGIN: Joi.string().default('*'),
+  SWAGGER_ENABLED: Joi.string().valid('true', 'false').default('true'),
   DATABASE_URL: Joi.string().uri({ scheme: ['postgresql', 'postgres'] }).required(),
   JWT_ACCESS_SECRET: Joi.string().min(16).required(),
   JWT_ACCESS_EXPIRES_IN: Joi.string().required(),

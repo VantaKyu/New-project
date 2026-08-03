@@ -4,13 +4,29 @@ export function cn(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(' ');
 }
 
+/**
+ * Parse a "YYYY-MM-DD" string as a local date.
+ *
+ * `new Date('2026-03-23')` is parsed as UTC midnight and then rendered in the
+ * viewer's timezone, which shows the previous day anywhere west of UTC.
+ */
+function parseLocalDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+
+  if (!year || !month || !day) {
+    return new Date(date);
+  }
+
+  return new Date(year, month - 1, day);
+}
+
 export function formatLongDate(date: string) {
   return new Intl.DateTimeFormat('en-SG', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(new Date(date));
+  }).format(parseLocalDate(date));
 }
 
 export function getAvailabilityForDate(days: ClinicAvailabilityDay[], date: string | null) {

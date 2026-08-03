@@ -7,7 +7,10 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { AuditLogQueryDto } from './dto/audit-log-query.dto';
 import { AuditLogsService } from './audit-logs.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('audit-logs')
+@ApiBearerAuth('access-token')
 @Controller('audit-logs')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AuditLogsController {

@@ -9,7 +9,10 @@ import { AuthenticatedUser } from '../common/interfaces/authenticated-user.inter
 import { CreatePrescriptionDto } from './dto/create-prescription.dto';
 import { UpdatePrescriptionDto } from './dto/update-prescription.dto';
 import { PrescriptionsService } from './prescriptions.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('prescriptions')
+@ApiBearerAuth('access-token')
 @Controller('prescriptions')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.DOCTOR)

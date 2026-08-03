@@ -7,3 +7,13 @@ coverage
 .idea
 .vscode
 *.log
+
+# Next.js build output
+.next
+next-env.d.ts
+
+# stray dev capture files
+*.err
+
+# TypeScript incremental build info
+*.tsbuildinfo

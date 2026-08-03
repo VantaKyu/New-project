@@ -25,6 +25,16 @@ export default tseslint.config(
           checksVoidReturn: false,
         },
       ],
+      // Some handler params exist only so ValidationPipe sees the body type
+      // (e.g. `_dto` on POST /auth/refresh). Underscore marks them intentional.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
     },
   },
 );

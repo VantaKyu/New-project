@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -9,8 +7,9 @@ services:
       POSTGRES_DB: clinic_saas
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    # Host port 5433: 5432 is taken by a native PostgreSQL service on this machine.
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 

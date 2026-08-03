@@ -9,7 +9,10 @@ import { AuthenticatedUser } from '../common/interfaces/authenticated-user.inter
 import { ConsultationsService } from './consultations.service';
 import { CreateConsultationDto } from './dto/create-consultation.dto';
 import { UpdateConsultationDto } from './dto/update-consultation.dto';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('consultations')
+@ApiBearerAuth('access-token')
 @Controller('consultations')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.DOCTOR)

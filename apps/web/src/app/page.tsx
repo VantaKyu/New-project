@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
-import { clinicProfiles } from '@/lib/mock-data';
+import { listClinics } from '@/lib/api/booking';
 
-export default function HomePage() {
+export default async function HomePage() {
+  const clinicProfiles = await listClinics();
+
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="border-b border-slate-200 bg-white shadow-sm">
@@ -15,8 +17,8 @@ export default function HomePage() {
               Choose a clinic booking page
             </h1>
             <p className="max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              This app contains the public-facing booking flow only. Use the demo clinic links below to review the active,
-              unavailable, and invalid-link states.
+              This app contains the public-facing booking flow only. Clinics and their opening hours are loaded live
+              from the Clinic SaaS API.
             </p>
           </div>
         </div>
@@ -28,6 +30,16 @@ export default function HomePage() {
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">Clinic selection</p>
             <h2 className="text-2xl font-semibold text-slate-900 sm:text-3xl">Review public booking entry points</h2>
           </div>
+
+          {clinicProfiles.length === 0 ? (
+            <Card className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-xl font-semibold text-slate-900">No clinics yet</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                The API returned no clinics. Run <code className="rounded bg-slate-100 px-1.5 py-0.5">npx prisma db seed</code>{' '}
+                to create the demo clinic.
+              </p>
+            </Card>
+          ) : null}
 
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {clinicProfiles.map((clinic) => {

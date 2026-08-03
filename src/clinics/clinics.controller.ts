@@ -8,7 +8,10 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { UpdateClinicDto } from './dto/update-clinic.dto';
 import { ClinicsService } from './clinics.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('clinics')
+@ApiBearerAuth('access-token')
 @Controller('clinics')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN)

@@ -74,6 +74,17 @@ model Clinic {
   phone         String?        @db.VarChar(32)
   email         String?        @db.VarChar(160)
   status        ClinicStatus   @default(ACTIVE)
+
+  // Public booking configuration. Availability is derived from these rather than
+  // stored as rows; see src/public-booking/slot-derivation.util.ts.
+  // openTime/closeTime are server-local wall clock ("HH:mm"), no timezone handling.
+  shortDescription    String?  @db.Text
+  bookingEnabled      Boolean  @default(true)
+  openWeekdays        Int[]    @default([1, 2, 3, 4, 5]) // 0 = Sunday .. 6 = Saturday
+  openTime            String   @default("09:00") @db.VarChar(5)
+  closeTime           String   @default("17:00") @db.VarChar(5)
+  slotDurationMinutes Int      @default(30)
+
   createdAt     DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime       @updatedAt @db.Timestamptz(6)
   users         User[]

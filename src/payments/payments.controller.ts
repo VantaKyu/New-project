@@ -7,7 +7,10 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 import { PaymentsService } from './payments.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('payments')
+@ApiBearerAuth('access-token')
 @Controller('payments')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER)

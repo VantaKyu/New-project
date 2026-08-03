@@ -11,7 +11,10 @@ import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { UpdateAppointmentStatusDto } from './dto/update-appointment-status.dto';
 import { AppointmentsService } from './appointments.service';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+@ApiTags('appointments')
+@ApiBearerAuth('access-token')
 @Controller('appointments')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AppointmentsController {
@@ -19,6 +22,11 @@ export class AppointmentsController {
 
   @Get()
   @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.STAFF, UserRole.DOCTOR)
+  @ApiOperation({
+    summary: 'List appointments for the caller\'s clinic',
+    description:
+      'Paginated and filterable. DOCTOR callers are silently narrowed to their own appointments regardless of the doctorId filter.',
+  })
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: AppointmentQueryDto) {
     return this.appointmentsService.findAll(user, query);
   }
@@ -41,6 +49,11 @@ export class AppointmentsController {
 
   @Patch(':id')
   @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.STAFF, UserRole.DOCTOR)
+  @ApiOperation({
+    summary: 'Update an appointment',
+    description:
+      'DOCTOR callers may only edit `notes` on their own appointments; sending any scheduling field is rejected with 403.',
+  })
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -52,6 +65,11 @@ export class AppointmentsController {
 
   @Patch(':id/status')
   @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.STAFF, UserRole.DOCTOR)
+  @ApiOperation({
+    summary: 'Transition an appointment to a new status',
+    description:
+      'Validated against the state machine in appointment-status.util.ts: SCHEDULED -> CONFIRMED | CANCELLED | NO_SHOW; CONFIRMED -> COMPLETED | CANCELLED | NO_SHOW. COMPLETED, CANCELLED and NO_SHOW are terminal. Re-sending the current status is a no-op; any other transition returns 400.',
+  })
   updateStatus(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
